@@ -43,6 +43,16 @@ Use the returned `id` to follow the run from `queued` to `running` and then `suc
 
 Each refresh replaces the named Bronze target with a snapshot of the source, including rows added, changed, or deleted since the previous run. Target names start with a lowercase letter and may contain lowercase letters, digits, and underscores. Previews show a sample without a guaranteed row order.
 
+## Backend structure
+
+- `domera/api.py` creates the FastAPI app, wires dependencies, and starts the run worker.
+- `domera/endpoints/` defines routes, request and response schemas, and service dependencies.
+- `domera/services/` contains connection management, model and run workflows, and warehouse operations.
+- `domera/repositories/` contains the SQLite store, PostgreSQL connector, and Spark/Delta adapter.
+- `domera/model_logic.py` validates SQL and validates and runs PySpark transformations.
+
+The endpoint dependencies provide a place to resolve a future caller's tenant and identity. Services can enforce permissions before calling repositories, and repositories can scope data access to that tenant.
+
 ## Query the warehouse
 
 Open **SQL Workspace** to browse the catalog and run read-only Spark SQL. Use qualified table names such as `bronze.ecommerce_events`, `silver.payment_completed`, and `gold.daily_payment_report`. Queries can join tables across layers. The workspace shows up to 100 rows per query. Press Ctrl+Enter or Cmd+Enter to run the query from the editor.
@@ -78,7 +88,7 @@ The **Data lineage** tab shows the warehouse graph from PostgreSQL through Bronz
 
 ## Use your PostgreSQL tables
 
-In **Ingestion**, click **New PostgreSQL connection**, enter the host, port, database, username, and password, and click **Create connection**. If you leave the profile name blank, Domera generates one from the database name. Domera checks the connection and stores it in the local SQLite database. Restrict access to this data directory and its backups because it contains PostgreSQL credentials. The profile listing returns names only.
+In **Ingestion**, click **Add** next to the PostgreSQL connection selector, enter the host, port, database, username, and password, and click **Test and save**. If you leave the profile name blank, Domera generates one from the database name. Domera checks the connection and stores it in the local SQLite database. Restrict access to this data directory and its backups because it contains PostgreSQL credentials. The profile listing returns names only.
 
 Set `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD` to configure the `default` profile. You can also configure named profiles with `DOMERA_POSTGRES_PROFILES`. In a local Compose `.env` file, use a single-quoted JSON value.
 

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Domera | Data workspace</title>
-  <link rel="stylesheet" href="/static/styles.css">
-  <script src="/static/app.js" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=connection-dialog-2">
+  <script src="/static/app.js?v=connection-dialog-2" defer></script>
   <script src="/static/lineage.js" defer></script>
   <script src="/static/sql.js" defer></script>
   <script src="/static/models.js" defer></script>
@@ -31,29 +31,16 @@
     <div class="workspace">
       <section class="panel">
         <h2>New ELT run</h2>
-        <button type="button" class="secondary" id="new-profile" aria-expanded="false"
-                aria-controls="profile-form">New PostgreSQL connection</button>
-        <form id="profile-form" hidden>
-          <label for="profile-host">Host</label>
-          <input id="profile-host" name="host" placeholder="db.example.com" required>
-          <label for="profile-port">Port</label>
-          <input id="profile-port" name="port" type="number" min="1" max="65535" value="5432" required>
-          <label for="profile-database">Database</label>
-          <input id="profile-database" name="database" required>
-          <label for="profile-user">Username</label>
-          <input id="profile-user" name="user" autocomplete="username" required>
-          <label for="profile-password">Password</label>
-          <input id="profile-password" name="password" type="password" autocomplete="new-password">
-          <label for="profile-name">Profile name (optional)</label>
-          <input id="profile-name" name="name" pattern="[a-z][a-z0-9_]{0,62}"
-                 title="Start with a lowercase letter. Use lowercase letters, digits, or underscores.">
-          <button type="submit">Create connection</button>
-          <button type="button" class="secondary" id="cancel-profile">Cancel</button>
-        </form>
-        <p class="message" id="profile-message" role="status"></p>
         <form id="run-form">
-          <label for="source-profile">PostgreSQL connection profile</label>
-          <select id="source-profile" required disabled><option value="">Loading profiles…</option></select>
+          <div class="connection-field">
+            <label for="source-profile">PostgreSQL connection</label>
+            <div class="connection-picker">
+              <select id="source-profile" required disabled><option value="">Loading connections…</option></select>
+              <button type="button" id="new-profile" aria-haspopup="dialog" aria-controls="profile-dialog"
+                      aria-label="Add PostgreSQL connection"><span aria-hidden="true">+</span> Add</button>
+            </div>
+            <p class="message" id="profile-feedback" role="status"></p>
+          </div>
           <label for="source">PostgreSQL table</label>
           <select id="source" required><option value="">Loading tables…</option></select>
           <p class="message" id="source-message" role="status"></p>
@@ -163,6 +150,49 @@
         </section>
       </div>
     </div>
+    <dialog id="profile-dialog" aria-labelledby="profile-title">
+      <h2 id="profile-title">Add PostgreSQL connection</h2>
+      <form id="profile-form">
+        <div class="profile-fields">
+          <div class="profile-host">
+            <label for="profile-host">Host</label>
+            <input id="profile-host" name="host" placeholder="db.example.com" required autofocus>
+          </div>
+          <div>
+            <label for="profile-port">Port</label>
+            <input id="profile-port" name="port" type="number" min="1" max="65535" value="5432" required>
+          </div>
+        </div>
+        <div class="profile-field">
+          <label for="profile-database">Database</label>
+          <input id="profile-database" name="database" required>
+        </div>
+        <div class="profile-field">
+          <label for="profile-user">Username</label>
+          <input id="profile-user" name="user" autocomplete="username" required>
+        </div>
+        <div class="profile-field">
+          <label for="profile-password">Password</label>
+          <div class="profile-password">
+            <input id="profile-password" name="password" type="password" autocomplete="new-password">
+            <button type="button" id="toggle-profile-password" aria-controls="profile-password"
+                    aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <div class="profile-field">
+          <label for="profile-name">Connection name <span>(optional)</span></label>
+          <input id="profile-name" name="name" pattern="[a-z][a-z0-9_]{0,62}"
+                 aria-describedby="profile-name-hint"
+                 title="Start with a lowercase letter. Use lowercase letters, digits, or underscores.">
+          <p class="hint" id="profile-name-hint">Defaults to the database name.</p>
+        </div>
+        <p class="message" id="profile-message" role="status"></p>
+        <div class="profile-actions">
+          <button type="button" class="secondary" id="cancel-profile">Cancel</button>
+          <button type="submit" id="save-profile">Test and save</button>
+        </div>
+      </form>
+    </dialog>
   </main>
 </body>
 </html>

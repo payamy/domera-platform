@@ -7,6 +7,7 @@ const deltaList = document.querySelector("#delta-list");
 const preview = document.querySelector("#preview");
 let sources = [];
 let sourceRequest = 0;
+let profileRequest = 0;
 let submitting = false;
 let deltaNames = [];
 let selectedTable = null;
@@ -52,48 +53,68 @@ async function loadSources() {
   }
 }
 
-async function loadProfiles(selected = sourceProfile.value) {
+async function loadProfiles() {
+  const version = ++profileRequest;
   try {
     const profiles = await api("/api/sources/postgres/profiles");
+    if (version !== profileRequest) return;
+    const selected = sourceProfile.value;
+    const needsTables = sourceProfile.disabled || !profiles.includes(selected);
     sourceProfile.replaceChildren(...profiles.map(name => new Option(name, name)));
     if (profiles.includes(selected)) sourceProfile.value = selected;
     sourceProfile.disabled = false;
-    void loadSources();
+    if (needsTables) void loadSources();
   } catch (error) {
+    if (version !== profileRequest) return;
     message("source-message", error.message);
-    setTimeout(loadProfiles, 5000);
+    setTimeout(() => {
+      if (version === profileRequest) void loadProfiles();
+    }, 5000);
   }
 }
 
+const profileDialog = document.querySelector("#profile-dialog");
 const profileForm = document.querySelector("#profile-form");
 const newProfile = document.querySelector("#new-profile");
+const cancelProfile = document.querySelector("#cancel-profile");
+const saveProfile = document.querySelector("#save-profile");
+const toggleProfilePassword = document.querySelector("#toggle-profile-password");
 
-function showProfileForm(visible) {
-  profileForm.hidden = !visible;
-  newProfile.setAttribute("aria-expanded", String(visible));
-  if (visible) profileForm.elements.host.focus();
+function showProfilePassword(visible) {
+  profileForm.elements.password.type = visible ? "text" : "password";
+  toggleProfilePassword.textContent = visible ? "Hide" : "Show";
+  toggleProfilePassword.setAttribute("aria-label", visible ? "Hide password" : "Show password");
 }
 
 newProfile.addEventListener("click", () => {
   message("profile-message", "");
-  showProfileForm(profileForm.hidden);
+  profileDialog.returnValue = "";
+  profileDialog.showModal();
 });
-document.querySelector("#cancel-profile").addEventListener("click", () => {
+toggleProfilePassword.addEventListener("click", () => {
+  showProfilePassword(profileForm.elements.password.type === "password");
+});
+cancelProfile.addEventListener("click", () => profileDialog.close());
+profileDialog.addEventListener("cancel", event => {
+  if (saveProfile.disabled) event.preventDefault();
+});
+profileDialog.addEventListener("close", () => {
   profileForm.reset();
-  message("profile-message", "");
-  showProfileForm(false);
-  newProfile.focus();
+  showProfilePassword(false);
+  if (profileDialog.returnValue === "saved") sourceProfile.focus();
+  else newProfile.focus();
 });
 
 profileForm.addEventListener("submit", async event => {
   event.preventDefault();
-  const button = profileForm.querySelector("button");
-  button.disabled = true;
-  newProfile.disabled = true;
-  document.querySelector("#cancel-profile").disabled = true;
-  message("profile-message", "Checking connection…");
+  if (saveProfile.disabled) return;
+  const values = Object.fromEntries(new FormData(profileForm));
+  saveProfile.disabled = true;
+  cancelProfile.disabled = true;
+  saveProfile.textContent = "Testing…";
+  document.querySelector("#profile-message").classList.remove("error");
+  message("profile-message", "Checking the connection…");
   try {
-    const values = Object.fromEntries(new FormData(profileForm));
     const profile = await api("/api/sources/postgres/profiles", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
@@ -101,21 +122,31 @@ profileForm.addEventListener("submit", async event => {
         host: values.host.trim(), database: values.database.trim(), user: values.user.trim(),
         port: Number(values.port)}),
     });
-    profileForm.reset();
-    showProfileForm(false);
-    message("profile-message", `Connection “${profile.name}” created.`);
     target.value = "";
-    await loadProfiles(profile.name);
+    profileRequest++;
+    const needsProfiles = sourceProfile.disabled;
+    if (needsProfiles) sourceProfile.replaceChildren();
+    if (![...sourceProfile.options].some(option => option.value === profile.name)) {
+      sourceProfile.add(new Option(profile.name, profile.name));
+    }
+    sourceProfile.value = profile.name;
+    sourceProfile.disabled = false;
+    void loadSources();
+    if (needsProfiles) void loadProfiles();
+    message("profile-feedback", `Connected to ${profile.name}.`);
+    profileDialog.close("saved");
   } catch (error) {
+    document.querySelector("#profile-message").classList.add("error");
     message("profile-message", error.message);
   } finally {
-    button.disabled = false;
-    newProfile.disabled = false;
-    document.querySelector("#cancel-profile").disabled = false;
+    saveProfile.disabled = false;
+    cancelProfile.disabled = false;
+    saveProfile.textContent = "Test and save";
   }
 });
 
 sourceProfile.addEventListener("change", () => {
+  message("profile-feedback", "");
   target.value = "";
   void loadSources();
 });
