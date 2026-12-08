@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Domera | Data workspace</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+  <script src="/static/lineage.js" defer></script>
+  <script src="/static/sql.js" defer></script>
+  <script src="/static/models.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">D</span> Domera</a>
+    <a href="/docs">API docs ↗</a>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>Data workspace</h1>
+      <p>Ingest PostgreSQL tables and build models in Delta Lake.</p>
+    </section>
+
+    <nav class="workspace-tabs" aria-label="Workspace sections">
+      <a href="#ingestion" aria-current="page">Ingestion</a>
+      <a href="#models">Models</a>
+      <a href="#lineage">Data lineage</a>
+      <a href="#sql">SQL Workspace</a>
+    </nav>
+    <div id="ingestion">
+    <div class="workspace">
+      <section class="panel">
+        <h2>New ELT run</h2>
+        <button type="button" class="secondary" id="new-profile" aria-expanded="false"
+                aria-controls="profile-form">New PostgreSQL connection</button>
+        <form id="profile-form" hidden>
+          <label for="profile-host">Host</label>
+          <input id="profile-host" name="host" placeholder="db.example.com" required>
+          <label for="profile-port">Port</label>
+          <input id="profile-port" name="port" type="number" min="1" max="65535" value="5432" required>
+          <label for="profile-database">Database</label>
+          <input id="profile-database" name="database" required>
+          <label for="profile-user">Username</label>
+          <input id="profile-user" name="user" autocomplete="username" required>
+          <label for="profile-password">Password</label>
+          <input id="profile-password" name="password" type="password" autocomplete="new-password">
+          <label for="profile-name">Profile name (optional)</label>
+          <input id="profile-name" name="name" pattern="[a-z][a-z0-9_]{0,62}"
+                 title="Start with a lowercase letter. Use lowercase letters, digits, or underscores.">
+          <button type="submit">Create connection</button>
+          <button type="button" class="secondary" id="cancel-profile">Cancel</button>
+        </form>
+        <p class="message" id="profile-message" role="status"></p>
+        <form id="run-form">
+          <label for="source-profile">PostgreSQL connection profile</label>
+          <select id="source-profile" required disabled><option value="">Loading profiles…</option></select>
+          <label for="source">PostgreSQL table</label>
+          <select id="source" required><option value="">Loading tables…</option></select>
+          <p class="message" id="source-message" role="status"></p>
+          <label for="target">Bronze table name</label>
+          <input id="target" placeholder="ecommerce_events" autocomplete="off" pattern="[a-z][a-z0-9_]{0,62}" required
+                 aria-describedby="target-hint">
+          <p class="hint" id="target-hint">Start with a lowercase letter. Use lowercase letters, digits, and underscores. A run replaces the target table if it already exists.</p>
+          <button id="submit-run" type="submit" disabled>Run full refresh <span aria-hidden="true">→</span></button>
+          <p class="message" id="run-message" role="status"></p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>Delta tables <span id="table-count" class="count"></span></h2>
+        <div id="delta-list" class="table-list"></div>
+        <p class="message" id="delta-message" role="status">Loading tables…</p>
+        <div id="preview" hidden>
+          <h3 id="preview-title"></h3>
+          <p class="message" id="preview-message" role="status"></p>
+          <div class="scroll" id="preview-data"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel history">
+      <h2>Run history</h2>
+      <p class="message" id="history-message" role="status">Loading runs…</p>
+      <div class="scroll">
+        <table id="runs" hidden>
+          <thead><tr><th>Source</th><th>Delta table</th><th>Status</th><th>Submitted</th><th>Run ID</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    </div>
+
+    <div id="models" hidden>
+      <div class="model-workspace">
+        <section class="panel">
+          <h2 id="model-title">New model</h2>
+          <form id="model-form">
+            <div class="model-fields">
+              <div><label for="model-layer">Layer</label>
+                <select id="model-layer"><option value="silver">Silver</option><option value="gold">Gold</option></select></div>
+              <div><label for="model-name">Model name</label>
+                <input id="model-name" placeholder="paid_orders" pattern="[a-z][a-z0-9_]{0,37}" required></div>
+              <div><label for="model-language">Language</label>
+                <select id="model-language"><option value="sql">SQL</option><option value="pyspark">PySpark</option></select></div>
+            </div>
+            <fieldset>
+              <legend>Delta inputs</legend>
+              <p class="hint">Select a raw Delta table or a model output, then refer to it by its alias in your code.</p>
+              <div id="model-inputs"></div>
+              <button type="button" class="secondary" id="add-model-input">Add input</button>
+            </fieldset>
+            <label for="model-code">Transformation</label>
+            <textarea id="model-code" spellcheck="false" rows="9" maxlength="20000" required></textarea>
+            <p class="hint" id="model-help"></p>
+            <div class="model-actions">
+              <button type="submit" value="build">Save and build</button>
+              <button type="submit" value="save" class="secondary">Save</button>
+              <button type="button" class="secondary" id="new-model">New model</button>
+            </div>
+            <p class="message" id="model-message" role="status"></p>
+          </form>
+        </section>
+
+        <div class="model-side">
+          <section class="panel">
+            <h2>Saved models</h2>
+            <p class="message" id="saved-model-message" role="status"></p>
+            <div id="saved-models"></div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+    <div id="lineage" hidden>
+      <section class="panel lineage-panel">
+        <h2>Data lineage</h2>
+        <label for="lineage-output">Trace upstream from</label>
+        <select id="lineage-output"></select>
+        <p class="message" id="lineage-message" role="status"></p>
+        <div id="lineage-graph" class="scroll" tabindex="0" role="region" aria-label="Upstream lineage graph"></div>
+      </section>
+      <section class="panel lineage-panel" id="lineage-preview" hidden>
+        <h2 id="lineage-preview-title">Table details</h2>
+        <p class="message" id="lineage-preview-message" role="status"></p>
+        <div class="scroll" id="lineage-preview-data"></div>
+      </section>
+    </div>
+    <div id="sql" hidden>
+      <div class="sql-workspace">
+        <aside class="panel">
+          <h2>Warehouse tables</h2>
+          <div id="sql-tables"></div>
+        </aside>
+        <section class="panel">
+          <form id="sql-form">
+            <label for="sql-query">SQL query</label>
+            <textarea id="sql-query" rows="10" maxlength="20000" spellcheck="false"
+                      placeholder="SELECT * FROM bronze.ecommerce_events" required></textarea>
+            <button type="submit">Run query</button>
+            <p id="sql-message" class="message" role="status"></p>
+          </form>
+          <div id="sql-results" class="scroll" role="region" aria-label="Query results" tabindex="0" hidden></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

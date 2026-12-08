@@ -1,0 +1,56 @@
+services:
+  platform:
+    build: .
+    environment:
+      PGHOST: "${PGHOST:-postgres}"
+      PGPORT: "${PGPORT:-5432}"
+      PGDATABASE: "${PGDATABASE:-domera}"
+      PGUSER: "${PGUSER:-domera}"
+      PGPASSWORD: "${PGPASSWORD:-domera}"
+      DOMERA_POSTGRES_PROFILES: "${DOMERA_POSTGRES_PROFILES:-}"
+      SPARK_METASTORE_URI: "${SPARK_METASTORE_URI:-}"
+      SPARK_WAREHOUSE_LOCATION: "${SPARK_WAREHOUSE_LOCATION:-}"
+      SPARK_EXTRA_PACKAGES: "${SPARK_EXTRA_PACKAGES:-}"
+      SPARK_CONF_JSON: "${SPARK_CONF_JSON:-}"
+      DOMERA_DATA_DIR: /data
+    ports:
+      - "127.0.0.1:${DOMERA_PORT:-8000}:8000"
+    volumes:
+      - platform-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  generator:
+    build:
+      context: .
+      dockerfile: demo/Dockerfile
+    profiles: ["demo"]
+    command: ["--initialize", "--seed", "42"]
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: domera
+      PGUSER: domera
+      PGPASSWORD: domera
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: domera
+      POSTGRES_USER: domera
+      POSTGRES_PASSWORD: domera
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U domera -d domera"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  platform-data:
+  postgres-data:
