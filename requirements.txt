@@ -1,0 +1,5 @@
+fastapi==0.115.12
+pipeforge @ git+https://github.com/payamy/PipeForge.git@98f849d9bc998d7aae13ddbd3202b1d614f0fb45
+uvicorn==0.34.2
+pyspark==3.5.2
+sqlglot==28.6.0
